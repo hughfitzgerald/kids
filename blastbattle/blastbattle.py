@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-import pyxel
 from enum import IntEnum
+
+import pyxel
 
 SCREEN_HEIGHT = 120
 SCREEN_WIDTH = 160
@@ -227,6 +228,32 @@ class Ship(Collider):
         self.x = max(0, min(self.x, pyxel.width - self.WIDTH))
 
 
+class ExplodedMeteorPiece(Collider):
+    LEFT = 0
+    RIGHT = 1
+    IMG = 0
+    IMG_ORIGIN_X = 16
+    IMG_ORIGIN_Y = 8
+    WIDTH = 8
+    HEIGHT = 8
+    SPEED = 2
+
+    def __init__(self, direction):
+        self.direction = direction
+        if self.direction == self.RIGHT:
+            self.IMG_ORIGIN_X = 24
+        super().__init__(x=200, y=200)
+
+    def update(self):
+        if self.direction == self.LEFT:
+            self.x -= self.SPEED
+        elif self.direction == self.RIGHT:
+            self.x += self.SPEED
+
+        if self.x < 0 or self.x > pyxel.width:
+            self.is_alive = False
+
+
 class Meteor(Collider):
     IMG = 0
     IMG_ORIGIN_X = 1
@@ -347,6 +374,10 @@ class App:
         self.score = 0
         self.ship = Ship()
         self.meteor = Meteor()
+        self.left_meteor_piece = ExplodedMeteorPiece(direction=ExplodedMeteorPiece.LEFT)
+        self.right_meteor_piece = ExplodedMeteorPiece(
+            direction=ExplodedMeteorPiece.RIGHT
+        )
         self.bullets = []
         self.explosions = []
         self.coins = []
@@ -368,6 +399,13 @@ class App:
                 self.bullets.remove(bullet)
                 self.score += METEOR_SCORE
                 pyxel.play(0, SoundBank.METEOR_DAMAGE_SOUND)
+                self.left_meteor_piece.is_alive = True
+                self.right_meteor_piece.is_alive = True
+                self.left_meteor_piece.x = self.meteor.x
+                self.left_meteor_piece.y = self.meteor.y
+                self.right_meteor_piece.x = self.meteor.x
+                self.right_meteor_piece.y = self.meteor.y
+                self.meteor.is_alive = False
 
         if not self.meteor.is_exploded and self.meteor.is_collide(self.ship):
             self.score -= METEOR_SCORE
@@ -401,6 +439,20 @@ class App:
         else:
             self.meteor.update()
 
+        if not self.left_meteor_piece.is_alive:
+            self.left_meteor_piece = ExplodedMeteorPiece(
+                direction=ExplodedMeteorPiece.LEFT
+            )
+        else:
+            self.left_meteor_piece.update()
+
+        if not self.right_meteor_piece.is_alive:
+            self.right_meteor_piece = ExplodedMeteorPiece(
+                direction=ExplodedMeteorPiece.RIGHT
+            )
+        else:
+            self.right_meteor_piece.update()
+
         for enemy in self.enemies:
             enemy.update()
 
@@ -433,9 +485,8 @@ class App:
             self.update_title()
         elif self.screen == App.Screen.PLAY:
             self.update_play()
-        elif self.screen == App.Screen.OPTIONS:
-            if self.options.update():
-                self.screen = App.Screen.TITLE
+        elif self.screen == App.Screen.OPTIONS and self.options.update():
+            self.screen = App.Screen.TITLE
 
     def draw_title(self):
         title = "Blast Battle"
@@ -470,6 +521,12 @@ class App:
 
         if self.meteor.is_alive:
             self.meteor.draw()
+
+        if self.left_meteor_piece.is_alive:
+            self.left_meteor_piece.draw()
+
+        if self.right_meteor_piece.is_alive:
+            self.right_meteor_piece.draw()
 
         for enemy in self.enemies:
             enemy.draw()
