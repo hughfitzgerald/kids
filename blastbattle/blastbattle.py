@@ -556,7 +556,6 @@ class App:
         # ORIGIN:
         # x = pyxel.width - lives_width
         # y = pyxel.height - lives_height
-        print("Start")
         for i in range(6):
             rows = 2
             cols = 3
