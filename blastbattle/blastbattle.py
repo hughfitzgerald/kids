@@ -366,11 +366,8 @@ class App:
         GAME_OVER = 2
         OPTIONS = 3
 
-    def __init__(self):
-        pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT)
-        pyxel.load("blastbattle.pyxres")
-        self.screen = App.Screen.TITLE
-        self.background = Background()
+    def reset(self):
+        self.lives = 6
         self.score = 0
         self.ship = Ship()
         self.meteor = Meteor()
@@ -382,6 +379,12 @@ class App:
         self.explosions = []
         self.coins = []
         self.enemies = [Enemy()]
+
+    def __init__(self):
+        pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT)
+        pyxel.load("blastbattle.pyxres")
+        self.screen = App.Screen.TITLE
+        self.background = Background()
         self.intro_music_played = False
         self.options = Options()
         pyxel.run(self.update, self.draw)
@@ -408,6 +411,7 @@ class App:
                 self.meteor.is_alive = False
 
         if not self.meteor.is_exploded and self.meteor.is_collide(self.ship):
+            self.lives -= 1
             self.score -= METEOR_SCORE
             pyxel.play(0, SoundBank.SHIP_DAMAGE_SOUND)
             self.meteor.is_exploded = True
@@ -417,6 +421,7 @@ class App:
             pyxel.play(0, SoundBank.INTRO_MUSIC_SOUND)
             self.intro_music_played = True
         if pyxel.btn(pyxel.KEY_SPACE) or pyxel.btn(pyxel.GAMEPAD1_BUTTON_A):
+            self.reset()
             self.screen = App.Screen.PLAY
         elif pyxel.btn(pyxel.KEY_O):
             self.screen = App.Screen.OPTIONS
@@ -475,6 +480,9 @@ class App:
             explosion.update()
             if not explosion.is_alive:
                 self.explosions.remove(explosion)
+
+        if self.lives <= 0:
+            self.screen = App.Screen.TITLE
 
     def update(self):
         if pyxel.btnp(pyxel.KEY_Q) or pyxel.btnp(pyxel.GAMEPAD1_BUTTON_START):
@@ -538,6 +546,35 @@ class App:
             coin.draw()
 
         pyxel.text(pyxel.width * 9 / 16, 5, f"SCORE: {self.score:08d}", 7)
+
+        # images are 3x3
+        # 4x4 grid to leave a space
+        # 3 in a row
+        # 2 rows
+        # total width: 12
+        # total height: 8
+        # ORIGIN:
+        # x = pyxel.width - lives_width
+        # y = pyxel.height - lives_height
+        print("Start")
+        for i in range(6):
+            rows = 2
+            cols = 3
+            life_width = 4
+            life_height = 4
+            lives_width = cols * life_width
+            lives_height = rows * life_height
+            lives_origin_x = pyxel.width - lives_width
+            lives_origin_y = pyxel.height - lives_height
+            pyxel.blt(
+                lives_origin_x + (life_width * (i % cols)),
+                lives_origin_y + (life_height * int(i // cols)),
+                0,
+                48 if self.lives <= i else 0,
+                0,
+                3,
+                3,
+            )
 
     def draw(self):
         pyxel.cls(0)
