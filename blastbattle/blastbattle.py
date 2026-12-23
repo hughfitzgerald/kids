@@ -162,6 +162,37 @@ class Coin(Collider):
             # TODO: create code for collecting coins
 
 
+class Present(Collider):
+    IMG = 0
+    IMG_ORIGIN_X = 40
+    IMG_ORIGIN_Y = 0
+    WIDTH = 8
+    HEIGHT = 8
+    SPEED = 2
+
+    def __init__(self):
+        starting_position = pyxel.rndi(1, 3)
+        if starting_position == 1:
+            self.x = pyxel.width / 16
+        elif starting_position == 2:
+            self.x = pyxel.width / 2 - self.WIDTH / 2
+        else:
+            self.x = pyxel.width - self.WIDTH - pyxel.width / 16
+        self.y = 0 - self.HEIGHT
+        self.is_collected = False
+        super().__init__(x=self.x, y=self.y)
+
+    def update(self):
+        if self.is_collected:
+            self.IMG_ORIGIN_Y = 8
+        else:
+            self.IMG_ORIGIN_Y = 0
+
+        self.y += self.SPEED
+        if self.y > pyxel.height:
+            self.is_alive = False
+
+
 class Background:
     MARGIN = 5
     LANES = 15
@@ -360,6 +391,14 @@ class Options:
 
 
 class App:
+    DEFENSE_SHIELD = 0
+    ATTACK_UP = 1
+    WOODEN_AXE = 2
+    STONE_AXE = 3
+    IRON_AXE = 4
+    EMERALD_AXE = 5
+    DIAMOND_AXE = 6
+
     class Screen(IntEnum):
         TITLE = 0
         PLAY = 1
@@ -378,6 +417,8 @@ class App:
         self.bullets = []
         self.explosions = []
         self.coins = []
+        self.presents = []
+        self.inventory = set()
         self.enemies = [Enemy()]
 
     def __init__(self):
@@ -415,6 +456,26 @@ class App:
             self.score -= METEOR_SCORE
             pyxel.play(0, SoundBank.SHIP_DAMAGE_SOUND)
             self.meteor.is_exploded = True
+
+        for present in self.presents:
+            if not present.is_collected and present.is_collide(self.ship):
+                present.is_collected = True
+                choose_new = {
+                    self.DEFENSE_SHIELD,
+                    self.ATTACK_UP,
+                    self.WOODEN_AXE,
+                    self.STONE_AXE,
+                    self.IRON_AXE,
+                    self.EMERALD_AXE,
+                    self.DIAMOND_AXE,
+                } - self.inventory
+                if len(choose_new) > 0:
+                    self.inventory.add(
+                        list(choose_new)[pyxel.rndi(0, len(choose_new) - 1)]
+                    )
+                    self.score += 50
+                else:
+                    self.score += 100
 
     def update_title(self):
         if not self.intro_music_played:
@@ -473,6 +534,14 @@ class App:
 
         for coin in self.coins:
             coin.update()
+
+        # create_present = pyxel.rndf(0, 1) > 0.999
+        create_present = pyxel.rndf(0, 1) > 0.9
+        if create_present:
+            self.presents.append(Present())
+
+        for present in self.presents:
+            present.update()
 
         self.detect_collisions()
 
@@ -544,6 +613,39 @@ class App:
 
         for coin in self.coins:
             coin.draw()
+
+        for present in self.presents:
+            present.draw()
+
+        x = 0
+        y = 0
+        img = 0
+        width = 8
+        height = 8
+        for item in self.inventory:
+            if item == self.DEFENSE_SHIELD:
+                origin_x = 48
+                origin_y = 8
+            elif item == self.ATTACK_UP:
+                origin_x = 56
+                origin_y = 8
+            elif item == self.WOODEN_AXE:
+                origin_x = 72
+                origin_y = 0
+            elif item == self.STONE_AXE:
+                origin_x = 72
+                origin_y = 8
+            elif item == self.IRON_AXE:
+                origin_x = 80
+                origin_y = 0
+            elif item == self.EMERALD_AXE:
+                origin_x = 80
+                origin_y = 8
+            elif item == self.DIAMOND_AXE:
+                origin_x = 88
+                origin_y = 0
+            pyxel.blt(x, y, img, origin_x, origin_y, width, height)
+            x += 9
 
         pyxel.text(pyxel.width * 9 / 16, 5, f"SCORE: {self.score:08d}", 7)
 
