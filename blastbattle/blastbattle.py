@@ -57,12 +57,15 @@ class Enemy(Collider):
     HEIGHT = 3
     SPEED = 3
 
+    ENEMY_HEALTH = 2
+
     def __init__(self):
         super().__init__(
             x=pyxel.width / 2 - self.WIDTH / 2,
             y=40,
         )
         self.go_right = pyxel.rndi(0, 1) == 1
+        self.health = self.ENEMY_HEALTH
 
     def update(self):
         self.x += self.SPEED if self.go_right else -1 * self.SPEED
@@ -71,6 +74,18 @@ class Enemy(Collider):
             self.go_right = True
         elif self.x == pyxel.width - self.WIDTH:
             self.go_right = False
+
+    def draw(self):
+        super().draw()
+        # pyxel.text(
+        #     self.x,
+        #     self.y - 5,
+        #     str(self.health),
+        #     7,
+        # )
+        pyxel.blt(self.x - 3, self.y - 5, 0, 8, 13, 8, 1)
+        if self.health == 1:
+            pyxel.rect(self.x + 1, self.y - 5, 4, 1, 13)
 
 
 class Star:
@@ -321,15 +336,24 @@ class Bullet(Collider):
     HEIGHT = 1
     SPEED = 1
     COLOR = 8
+    ENEMY_COLOR = 3
+    UP = 0
+    DOWN = 1
+
+    def __init__(self, x: int, y: int, color: int, direction: int):
+        super().__init__(x, y)
+        self.color = color
+        self.direction = direction
 
     def draw(self):
-        pyxel.rect(self.x, self.y, self.WIDTH, self.HEIGHT, self.COLOR)
+        pyxel.rect(self.x, self.y, self.WIDTH, self.HEIGHT, self.color)
 
     def update(self):
-        self.y -= self.SPEED
-        if self.y < 0:
-            self.is_alive = False
-        if self.y == pyxel.height / 4:
+        if self.direction == self.UP:
+            self.y -= self.SPEED
+        else:
+            self.y += self.SPEED
+        if self.y < 0 or self.y == pyxel.height / 4 or self.y > pyxel.height:
             self.is_alive = False
 
 
@@ -415,6 +439,7 @@ class App:
             direction=ExplodedMeteorPiece.RIGHT
         )
         self.bullets = []
+        self.enemy_bullets = []
         self.explosions = []
         self.coins = []
         self.presents = []
@@ -430,13 +455,40 @@ class App:
         self.options = Options()
         pyxel.run(self.update, self.draw)
 
+    def attack_damage(self):
+        attack = 1
+        if self.ATTACK_UP in self.inventory:
+            attack += 1
+        if self.WOODEN_AXE in self.inventory:
+            attack += 1
+        if self.STONE_AXE in self.inventory:
+            attack += 2
+        if self.IRON_AXE in self.inventory:
+            attack += 3
+        if self.EMERALD_AXE in self.inventory:
+            attack += 4
+        if self.DIAMOND_AXE in self.inventory:
+            attack += 5
+        return attack
+
     def detect_collisions(self):
+        for bullet in self.enemy_bullets:
+            if bullet.is_alive and bullet.is_collide(self.ship):
+                if self.DEFENSE_SHIELD in self.inventory:
+                    self.inventory.remove(self.DEFENSE_SHIELD)
+                else:
+                    self.lives -= 1
+                pyxel.play(0, SoundBank.SHIP_DAMAGE_SOUND)
+                bullet.is_alive = False
+
         for bullet in self.bullets:
             for enemy in self.enemies:
                 if enemy.is_alive and enemy.is_collide(bullet):
-                    enemy.is_alive = False
-                    self.enemies.remove(enemy)
-                    self.explosions.append(Explosion(bullet.x, bullet.y))
+                    enemy.health -= self.attack_damage()
+                    if enemy.health <= 0:
+                        enemy.is_alive = False
+                        self.enemies.remove(enemy)
+                        self.explosions.append(Explosion(bullet.x, bullet.y))
             if not self.meteor.is_exploded and self.meteor.is_collide(bullet):
                 self.explosions.append(Explosion(bullet.x, bullet.y))
                 self.meteor.is_exploded = True
@@ -452,8 +504,11 @@ class App:
                 self.meteor.is_alive = False
 
         if not self.meteor.is_exploded and self.meteor.is_collide(self.ship):
-            self.lives -= 1
-            self.score -= METEOR_SCORE
+            if self.DEFENSE_SHIELD in self.inventory:
+                self.inventory.remove(self.DEFENSE_SHIELD)
+            else:
+                self.lives -= 1
+            # self.score -= METEOR_SCORE
             pyxel.play(0, SoundBank.SHIP_DAMAGE_SOUND)
             self.meteor.is_exploded = True
 
@@ -497,7 +552,9 @@ class App:
             (not self.options.rapid_fire)
             and (pyxel.btnp(pyxel.KEY_SPACE) or pyxel.btnp(pyxel.GAMEPAD1_BUTTON_A))
         ):
-            self.bullets.append(Bullet(self.ship.x + 1, self.ship.y - 1))
+            self.bullets.append(
+                Bullet(self.ship.x + 1, self.ship.y - 1, Bullet.COLOR, Bullet.UP)
+            )
             pyxel.play(0, SoundBank.SHOOT_SOUND)
 
         if not self.meteor.is_alive:
@@ -521,12 +578,23 @@ class App:
 
         for enemy in self.enemies:
             enemy.update()
+            fire_bullet = pyxel.rndf(0, 1) > 0.9
+            if fire_bullet:
+                self.enemy_bullets.append(
+                    Bullet(enemy.x, enemy.y + 1, Bullet.ENEMY_COLOR, Bullet.DOWN)
+                )
 
         for bullet in self.bullets:
             bullet.update()
             if not bullet.is_alive:
                 self.explosions.append(Explosion(bullet.x, bullet.y))
                 self.bullets.remove(bullet)
+
+        for bullet in self.enemy_bullets:
+            bullet.update()
+            if not bullet.is_alive:
+                self.explosions.append(Explosion(bullet.x, bullet.y))
+                self.enemy_bullets.remove(bullet)
 
         create_coin = pyxel.rndf(0, 1) > 0.9
         if create_coin:
@@ -594,6 +662,9 @@ class App:
     def draw_play(self):
         self.ship.draw()
         for bullet in self.bullets:
+            bullet.draw()
+
+        for bullet in self.enemy_bullets:
             bullet.draw()
 
         if self.meteor.is_alive:
