@@ -333,10 +333,10 @@ class Meteor(Collider):
 
 class Bullet(Collider):
     WIDTH = 1
-    HEIGHT = 1
+    HEIGHT = 2
     SPEED = 1
     COLOR = 8
-    ENEMY_COLOR = 3
+    ENEMY_COLOR = 7
     UP = 0
     DOWN = 1
 
@@ -578,7 +578,8 @@ class App:
 
         for enemy in self.enemies:
             enemy.update()
-            fire_bullet = pyxel.rndf(0, 1) > 0.9
+            # fire_bullet = pyxel.rndf(0, 1) > 0.9
+            fire_bullet = abs(enemy.x - self.ship.x) <= 2
             if fire_bullet:
                 self.enemy_bullets.append(
                     Bullet(enemy.x, enemy.y + 1, Bullet.ENEMY_COLOR, Bullet.DOWN)
