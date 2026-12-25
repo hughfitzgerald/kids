@@ -1,3 +1,4 @@
+from collections import deque
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -7,6 +8,7 @@ SCREEN_HEIGHT = 120
 SCREEN_WIDTH = 160
 
 METEOR_SCORE = 10
+ENEMY_SCORE = 50
 
 
 class SoundBank:
@@ -423,6 +425,8 @@ class App:
     EMERALD_AXE = 5
     DIAMOND_AXE = 6
 
+    ENEMY_GEN_WAIT = 5
+
     class Screen(IntEnum):
         TITLE = 0
         PLAY = 1
@@ -444,7 +448,10 @@ class App:
         self.coins = []
         self.presents = []
         self.inventory = set()
-        self.enemies = [Enemy()]
+        self.enemies = []
+        self.enemy_deque = deque()
+        self.wave = 1
+        self.new_wave()
 
     def __init__(self):
         pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -454,6 +461,13 @@ class App:
         self.intro_music_played = False
         self.options = Options()
         pyxel.run(self.update, self.draw)
+
+    def new_wave(self):
+        if self.wave > 5:
+            return
+        for i in range(self.wave):
+            self.enemy_deque.append(Enemy())
+        self.wave += 1
 
     def attack_damage(self):
         attack = 1
@@ -489,6 +503,9 @@ class App:
                         enemy.is_alive = False
                         self.enemies.remove(enemy)
                         self.explosions.append(Explosion(bullet.x, bullet.y))
+                        self.score += ENEMY_SCORE
+                        if len(self.enemies) == 0:
+                            self.new_wave()
             if not self.meteor.is_exploded and self.meteor.is_collide(bullet):
                 self.explosions.append(Explosion(bullet.x, bullet.y))
                 self.meteor.is_exploded = True
@@ -605,7 +622,7 @@ class App:
             coin.update()
 
         # create_present = pyxel.rndf(0, 1) > 0.999
-        create_present = pyxel.rndf(0, 1) > 0.9
+        create_present = pyxel.rndf(0, 1) > 0.999
         if create_present:
             self.presents.append(Present())
 
@@ -619,7 +636,10 @@ class App:
             if not explosion.is_alive:
                 self.explosions.remove(explosion)
 
-        if self.lives <= 0:
+        if pyxel.frame_count % self.ENEMY_GEN_WAIT == 0 and self.enemy_deque:
+            self.enemies.append(self.enemy_deque.pop())
+
+        if self.lives <= 0 or pyxel.btnp(pyxel.KEY_T):
             self.screen = App.Screen.TITLE
 
     def update(self):
