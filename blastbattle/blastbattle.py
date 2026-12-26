@@ -9,6 +9,7 @@ SCREEN_WIDTH = 160
 
 METEOR_SCORE = 10
 ENEMY_SCORE = 50
+BOSS_SCORE = 500
 
 
 class SoundBank:
@@ -49,6 +50,66 @@ class Collider:
             and self.y < other.y + other.HEIGHT
             and self.y + self.HEIGHT > other.y
         )
+
+
+class Boss(Collider):
+    IMG = 0
+    IMG_ORIGIN_X = 32
+    IMG_ORIGIN_Y = 0
+    WIDTH = 5
+    HEIGHT = 10
+    SPEED = 3
+    MAX_HEALTH = 9
+
+    def __init__(self):
+        super().__init__(x=pyxel.width / 2 - self.WIDTH / 2, y=40)
+        self.go_right = pyxel.rndi(0, 1) == 1
+        self.go_up = pyxel.rndi(0, 1) == 1
+        self.upper_bound = self.y - 5
+        self.lower_bound = self.y + 5
+        self.health = self.MAX_HEALTH
+
+    def update(self):
+        self.x += self.SPEED if self.go_right else -1 * self.SPEED
+        self.x = max(0, min(pyxel.width - self.WIDTH, self.x))
+        if self.x == 0:
+            self.go_right = True
+        elif self.x == pyxel.width - self.WIDTH:
+            self.go_right = False
+
+        if self.y < self.upper_bound:
+            self.go_up = False
+        if self.y > self.lower_bound:
+            self.go_up = True
+
+        if self.go_up:
+            self.y -= 1
+        else:
+            self.y += 1
+
+    def draw(self):
+        super().draw()
+
+        health_bar_image_x = self.x - 4
+        health_bar_image_y = self.y - 8
+        health_bar_image_width = 13
+        pyxel.blt(
+            health_bar_image_x, health_bar_image_y, 0, 16, 1, health_bar_image_width, 4
+        )
+
+        health_bar_total_width = 9
+        health_lost_width = (
+            health_bar_total_width * (self.MAX_HEALTH - self.health) / self.MAX_HEALTH
+        )
+        health_lost_x = (
+            health_bar_image_x + health_bar_image_width - 1 - health_lost_width
+        )
+        health_lost_y = health_bar_image_y + 1
+        if health_lost_width:
+            pyxel.rect(int(health_lost_x), health_lost_y, int(health_lost_width), 2, 0)
+
+        pyxel.text(self.x - 5, self.y - 15, "BOSS", 7)
+        # pyxel.text(self.x - 5, self.y - 15, str(self.health), 7)
 
 
 class Enemy(Collider):
@@ -450,6 +511,7 @@ class App:
         self.inventory = set()
         self.enemies = []
         self.enemy_deque = deque()
+        self.bosses = [Boss()]
         self.wave = 1
         self.new_wave()
 
@@ -506,6 +568,16 @@ class App:
                         self.score += ENEMY_SCORE
                         if len(self.enemies) == 0:
                             self.new_wave()
+            for boss in self.bosses:
+                if boss.is_alive and boss.is_collide(bullet):
+                    boss.health -= self.attack_damage()
+                    if boss.health <= 0:
+                        boss.is_alive = False
+                        self.bosses.remove(boss)
+                        self.explosions.append(Explosion(bullet.x, bullet.y))
+                        self.score += BOSS_SCORE
+                        # if len(self.enemies) == 0:
+                        #     self.new_wave()
             if not self.meteor.is_exploded and self.meteor.is_collide(bullet):
                 self.explosions.append(Explosion(bullet.x, bullet.y))
                 self.meteor.is_exploded = True
@@ -600,6 +672,14 @@ class App:
             if fire_bullet:
                 self.enemy_bullets.append(
                     Bullet(enemy.x, enemy.y + 1, Bullet.ENEMY_COLOR, Bullet.DOWN)
+                )
+
+        for boss in self.bosses:
+            boss.update()
+            fire_bullet = pyxel.rndf(0, 1) > 0.9
+            if fire_bullet:
+                self.enemy_bullets.append(
+                    Bullet(boss.x, boss.y + 5, Bullet.ENEMY_COLOR, Bullet.DOWN)
                 )
 
         for bullet in self.bullets:
@@ -699,6 +779,9 @@ class App:
 
         for enemy in self.enemies:
             enemy.draw()
+
+        for boss in self.bosses:
+            boss.draw()
 
         for explosion in self.explosions:
             explosion.draw()
