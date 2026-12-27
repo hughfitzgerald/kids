@@ -59,7 +59,7 @@ class Boss(Collider):
     WIDTH = 5
     HEIGHT = 10
     SPEED = 3
-    MAX_HEALTH = 9
+    MAX_HEALTH = 50
 
     def __init__(self):
         super().__init__(x=pyxel.width / 2 - self.WIDTH / 2, y=40)
@@ -403,10 +403,11 @@ class Bullet(Collider):
     UP = 0
     DOWN = 1
 
-    def __init__(self, x: int, y: int, color: int, direction: int):
+    def __init__(self, x: int, y: int, color: int, direction: int, height: int):
         super().__init__(x, y)
         self.color = color
         self.direction = direction
+        self.HEIGHT = height
 
     def draw(self):
         pyxel.rect(self.x, self.y, self.WIDTH, self.HEIGHT, self.color)
@@ -511,7 +512,7 @@ class App:
         self.inventory = set()
         self.enemies = []
         self.enemy_deque = deque()
-        self.bosses = [Boss()]
+        self.bosses = []
         self.wave = 1
         self.new_wave()
 
@@ -526,10 +527,11 @@ class App:
 
     def new_wave(self):
         if self.wave > 5:
-            return
-        for i in range(self.wave):
-            self.enemy_deque.append(Enemy())
-        self.wave += 1
+            self.bosses = [Boss()]
+        else:
+            for i in range(self.wave):
+                self.enemy_deque.append(Enemy())
+            self.wave += 1
 
     def attack_damage(self):
         attack = 1
@@ -642,7 +644,7 @@ class App:
             and (pyxel.btnp(pyxel.KEY_SPACE) or pyxel.btnp(pyxel.GAMEPAD1_BUTTON_A))
         ):
             self.bullets.append(
-                Bullet(self.ship.x + 1, self.ship.y - 1, Bullet.COLOR, Bullet.UP)
+                Bullet(self.ship.x + 1, self.ship.y - 1, Bullet.COLOR, Bullet.UP, 1)
             )
             pyxel.play(0, SoundBank.SHOOT_SOUND)
 
@@ -671,7 +673,7 @@ class App:
             fire_bullet = abs(enemy.x - self.ship.x) <= 2
             if fire_bullet:
                 self.enemy_bullets.append(
-                    Bullet(enemy.x, enemy.y + 1, Bullet.ENEMY_COLOR, Bullet.DOWN)
+                    Bullet(enemy.x, enemy.y + 1, Bullet.ENEMY_COLOR, Bullet.DOWN, 2)
                 )
 
         for boss in self.bosses:
@@ -679,7 +681,7 @@ class App:
             fire_bullet = pyxel.rndf(0, 1) > 0.9
             if fire_bullet:
                 self.enemy_bullets.append(
-                    Bullet(boss.x, boss.y + 5, Bullet.ENEMY_COLOR, Bullet.DOWN)
+                    Bullet(boss.x, boss.y + 5, Bullet.ENEMY_COLOR, Bullet.DOWN, 2)
                 )
 
         for bullet in self.bullets:
