@@ -101,9 +101,7 @@ class Boss(Collider):
         health_lost_width = (
             health_bar_total_width * (self.MAX_HEALTH - self.health) / self.MAX_HEALTH
         )
-        health_lost_x = (
-            health_bar_image_x + health_bar_image_width - 1 - health_lost_width
-        )
+        health_lost_x = health_bar_image_x + health_bar_image_width - health_lost_width
         health_lost_y = health_bar_image_y + 1
         if health_lost_width:
             pyxel.rect(int(health_lost_x), health_lost_y, int(health_lost_width), 2, 0)
