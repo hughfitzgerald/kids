@@ -112,8 +112,8 @@ class Boss(Collider):
 
 class Enemy(Collider):
     IMG = 0
-    IMG_ORIGIN_X = 0
-    IMG_ORIGIN_Y = 3
+    IMG_ORIGIN_X = 8
+    IMG_ORIGIN_Y = 19
     WIDTH = 3
     HEIGHT = 3
     SPEED = 3
@@ -315,8 +315,8 @@ class Background:
 
 class Ship(Collider):
     IMG = 0
-    IMG_ORIGIN_X = 0
-    IMG_ORIGIN_Y = 0
+    IMG_ORIGIN_X = 8
+    IMG_ORIGIN_Y = 16
     WIDTH = 3
     HEIGHT = 3
     SPEED = 2
@@ -421,8 +421,8 @@ class Bullet(Collider):
 
 class Sparkle(Collider):
     IMG = 0
-    IMG_ORIGIN_X = 3
-    IMG_ORIGIN_Y = 0
+    IMG_ORIGIN_X = 11
+    IMG_ORIGIN_Y = 16
     HEIGHT = 3
     WIDTH = 3
 
