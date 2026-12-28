@@ -12,6 +12,11 @@ ENEMY_SCORE = 50
 BOSS_SCORE = 500
 
 
+class MusicBank:
+    INTRO_MUSIC = 0
+    GAME_MUSIC = 1
+
+
 class SoundBank:
     SHIP_DAMAGE_SOUND = 0
     INTRO_MUSIC_SOUND = 1
@@ -623,11 +628,13 @@ class App:
 
     def update_title(self):
         if not self.intro_music_played:
-            pyxel.play(0, SoundBank.INTRO_MUSIC_SOUND)
+            pyxel.playm(msc=MusicBank.INTRO_MUSIC, sec=0, loop=False)
             self.intro_music_played = True
         if pyxel.btn(pyxel.KEY_SPACE) or pyxel.btn(pyxel.GAMEPAD1_BUTTON_A):
+            # pyxel.stop()
             self.reset()
             self.screen = App.Screen.PLAY
+            pyxel.playm(msc=MusicBank.GAME_MUSIC, sec=0, loop=True)
         elif pyxel.btn(pyxel.KEY_O):
             self.screen = App.Screen.OPTIONS
 
