@@ -352,6 +352,7 @@ class Platformer:
         self.tilemap = Tilemap(0, 0, 0, 256 * 8, 256 * 8, 0)
         self.tilemap.load_tilemap()
         self.player.x, self.player.y = 0, 0
+        pyxel.mouse(visible=True)
 
     def update(self):
         self.player.update()
