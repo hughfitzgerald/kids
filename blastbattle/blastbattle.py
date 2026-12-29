@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 import pyxel
+from platformer import Platformer
 
 SCREEN_HEIGHT = 120
 SCREEN_WIDTH = 160
@@ -497,6 +498,7 @@ class App:
         PLAY = 1
         GAME_OVER = 2
         OPTIONS = 3
+        PLATFORMER = 4
 
     def reset(self):
         self.lives = 6
@@ -522,9 +524,11 @@ class App:
     def __init__(self):
         pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT)
         pyxel.load("blastbattle.pyxres")
-        self.screen = App.Screen.TITLE
+        # self.screen = App.Screen.TITLE
+        self.screen = App.Screen.PLATFORMER
         self.background = Background()
         self.intro_music_played = False
+        self.platformer = Platformer()
         self.options = Options()
         pyxel.run(self.update, self.draw)
 
@@ -740,6 +744,8 @@ class App:
             self.update_play()
         elif self.screen == App.Screen.OPTIONS and self.options.update():
             self.screen = App.Screen.TITLE
+        elif self.screen == App.Screen.PLATFORMER:
+            self.platformer.update()
 
     def draw_title(self):
         title = "Blast Battle"
@@ -868,6 +874,8 @@ class App:
             self.draw_play()
         elif self.screen == App.Screen.OPTIONS:
             self.options.draw()
+        elif self.screen == App.Screen.PLATFORMER:
+            self.platformer.draw()
 
 
 App()
